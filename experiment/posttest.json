@@ -1,39 +1,58 @@
-{
-  "version": 2.0,
-  "questions": [
+"posttest": [
     {
-      "question": "This is a Sample Question 1?",
-      "answers": {
-        "a": "answer1",
-        "b": "answer2",
-        "c": "answer3",
-        "d": "answer4"
-      },
-      "explanations": {
-        "a": "Explanation 1  <a href='www.google.com'>here</a>",
-        "b": "Explanation 2",
-        "c": "Explanation 2",
-        "d": "Explanation 2"
-      },
-      "correctAnswer": "a",
-      "difficulty": "beginner"
+      "q": "1. When increasing Kp excessively without increasing Kd in the HIL simulator, what response behavior is observed?",
+      "options": [
+        "Higher percent overshoot (Mp) and oscillatory ringing around the target angle",
+        "Zero overshoot and slower rise time",
+        "Complete loss of steady-state tracking",
+        "Automatic transition to Limp-Home mode"
+      ],
+      "answer": 0,
+      "explanation": "High proportional gain speeds up rise time but reduces phase margin, causing underdamped oscillations and high overshoot unless sufficient derivative damping (Kd) is added."
     },
     {
-      "question": "This is a Sample Question 2?",
-      "answers": {
-        "a": "answer1",
-        "b": "answer2",
-        "c": "answer3",
-        "d": "answer4"
-      },
-      "explanations": {
-        "a": "Explanation 1  <a href='www.google.com'>here</a>",
-        "b": "Explanation 2",
-        "c": "Explanation 2",
-        "d": "Explanation 2"
-      },
-      "correctAnswer": "c",
-      "difficulty": "beginner"
+      "q": "2. During the 'Battery Voltage Sag (9.2 V)' HIL fault test, why does the step rise time increase?",
+      "options": [
+        "The return spring stiffness doubles automatically",
+        "Lower bus voltage caps the maximum armature current and motor torque during 100% PWM saturation",
+        "TPS1 and TPS2 voltages become equal",
+        "Derivative gain Kd becomes negative"
+      ],
+      "answer": 1,
+      "explanation": "Even at 100% duty cycle, applied voltage is limited to V_bat = 9.2 V instead of 13.5 V, reducing peak motor acceleration torque."
+    },
+    {
+      "q": "3. If Ki is set to 0.00 in the ECU controller, why does a persistent steady-state error remain against the return spring?",
+      "options": [
+        "Proportional control alone requires a non-zero error (u = Kp·e) to sustain the holding torque against the spring",
+        "The H-bridge cannot output positive PWM without Ki",
+        "TPS2 disables integral action",
+        "Viscous damping Beq pulls the valve open"
+      ],
+      "answer": 0,
+      "explanation": "Holding the throttle open against return-spring torque requires steady motor current; with Ki = 0, only a non-zero angle error can generate that steady PWM command."
+    },
+    {
+      "q": "4. When 'TPS1 Open/Short' fault is injected in the simulator, which Diagnostic Trouble Code (DTC) and behavior occur?",
+      "options": [
+        "P0562 and the valve opens to 90°",
+        "P0122, H-bridge PWM drops to 0%, and the valve settles at ~7.5° Limp-Home angle",
+        "P2138 and integral gain doubles",
+        "No DTC is logged because TPS2 compensates silently"
+      ],
+      "answer": 1,
+      "explanation": "V_TPS1 drops to 0.05 V, failing the plausibility check; the ECU sets P0122, disables the H-bridge, and lets the spring return the blade to ~7.5°."
+    },
+    {
+      "q": "5. Why is derivative action computed on measured angle (-Kd · dθ/dt) rather than error (Kd · de/dt) in an ECU throttle loop?",
+      "options": [
+        "To eliminate 'derivative kick' (instantaneous PWM spike) during sudden pedal step commands",
+        "Because microcontrollers cannot subtract target from measurement",
+        "To increase steady-state error",
+        "To double battery voltage"
+      ],
+      "answer": 0,
+      "explanation": "A sudden step in target angle creates an infinite theoretical slope in de/dt; differentiating measurement θ instead avoids harsh mechanical/electrical spikes."
     }
   ]
 }
