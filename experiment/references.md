@@ -1,4 +1,3 @@
-### Link your references in here
 References & Further Reading
 
 1.    R. Isermann, Engine Modeling and Control: Modeling and Electronic Management of Internal Combustion Engines, Springer, 2014.
