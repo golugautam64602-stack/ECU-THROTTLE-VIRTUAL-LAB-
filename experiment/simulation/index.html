@@ -3,159 +3,513 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HIL Virtual Lab — ECU Electronic Throttle Control</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Hardware-in-the-Loop Emulation of ECU Throttle Responses | Virtual Labs</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Header -->
-  <header class="app-header">
-    <div class="header-left">
-      <h1>HIL Virtual Lab</h1>
-      <span class="subtitle">ECU Electronic Throttle Control Emulator</span>
-    </div>
-    <div class="header-right">
-      <div class="status-badge" id="ecuStatus">
-        <span class="dot"></span>
-        <span id="statusText">NORMAL</span>
-        <span class="sep">|</span>
-        <span id="dtcText">DTC: P0000</span>
-      </div>
-      <button class="btn btn-ghost" id="btnReset" title="Reset HIL">Reset HIL</button>
-    </div>
+  <!-- Top Header matching Virtual Labs UI -->
+  <header class="vl-header">
+    <button id="vl-menu-btn" class="vl-menu-btn" aria-label="Toggle Navigation Menu" title="Toggle Menu">
+      <svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="1" y1="2" x2="21" y2="2"></line>
+        <line x1="1" y1="9" x2="21" y2="9"></line>
+        <line x1="1" y1="16" x2="21" y2="16"></line>
+      </svg>
+    </button>
+
+    <a href="#aim" class="vl-brand" onclick="return false;">
+      <img src="assets/virtual-labs-logo.jpg" alt="Virtual Labs - An MoE Govt of India Initiative" class="vl-brand-logo" />
+    </a>
+
+    <div class="vl-header-badge">HIL ECU Testbench</div>
   </header>
 
-  <main class="layout">
-    <!-- LEFT: Control Console -->
-    <aside class="panel controls-panel">
-      <h2 class="panel-title">Control Console</h2>
+  <!-- Breadcrumb Row -->
+  <nav class="vl-breadcrumb" aria-label="Breadcrumb">
+    <span>Automotive &amp; Control Engineering</span>
+    <span class="crumb-sep">&gt;</span>
+    <span>Embedded Systems &amp; HIL</span>
+    <span class="crumb-sep">&gt;</span>
+    <span>Experiments</span>
+  </nav>
 
-      <!-- Pedal -->
-      <div class="control-group">
-        <label for="pedalSlider">Accelerator Pedal <span id="pedalValue">0%</span></label>
-        <input type="range" id="pedalSlider" min="0" max="100" value="0" step="0.5" />
-      </div>
-
-      <!-- Step buttons -->
-      <div class="control-group">
-        <label>Step Commands</label>
-        <div class="btn-row">
-          <button class="btn btn-step" data-pct="0">Idle 0%</button>
-          <button class="btn btn-step active" data-pct="50">Half 50%</button>
-          <button class="btn btn-step" data-pct="100">WOT 100%</button>
-        </div>
-      </div>
-
-      <!-- PID Gains -->
-      <div class="control-group">
-        <label>PID Gains</label>
-        <div class="pid-grid">
-          <div class="pid-item">
-            <span>Kp</span>
-            <input type="number" id="kp" value="2.40" min="0" max="20" step="0.05" />
-          </div>
-          <div class="pid-item">
-            <span>Ki</span>
-            <input type="number" id="ki" value="0.85" min="0" max="10" step="0.05" />
-          </div>
-          <div class="pid-item">
-            <span>Kd</span>
-            <input type="number" id="kd" value="0.12" min="0" max="5" step="0.01" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Spring stiffness -->
-      <div class="control-group">
-        <label for="springSlider">Return Spring <span id="springValue">1.0×</span></label>
-        <input type="range" id="springSlider" min="0.5" max="2.5" value="1.0" step="0.1" />
-      </div>
-
-      <!-- Fault Injection -->
-      <div class="control-group fault-group">
-        <label class="fault-label">Fault Injection</label>
-        <div class="toggle-row">
-          <label class="toggle">
-            <input type="checkbox" id="faultTps2" />
-            <span class="toggle-slider"></span>
-            <span class="toggle-text">TPS2 Short-to-GND</span>
-          </label>
-          <label class="toggle">
-            <input type="checkbox" id="faultApp" />
-            <span class="toggle-slider"></span>
-            <span class="toggle-text">APP1/APP2 Mismatch</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Live Telemetry -->
-      <div class="telemetry">
-        <div class="tel-row"><span>Target θ</span><strong id="telTarget">0.0°</strong></div>
-        <div class="tel-row"><span>Actual θ</span><strong id="telActual">0.0°</strong></div>
-        <div class="tel-row"><span>Error</span><strong id="telError">0.00°</strong></div>
-        <div class="tel-row"><span>PWM</span><strong id="telPwm">0.0%</strong></div>
-        <div class="tel-row"><span>APP1 / APP2</span><strong id="telApp">0.75 / 0.38 V</strong></div>
-        <div class="tel-row"><span>TPS1 / TPS2</span><strong id="telTps">0.50 / 4.50 V</strong></div>
-      </div>
+  <!-- Main Workspace -->
+  <div class="vl-layout">
+    <!-- Left Sidebar -->
+    <aside id="vl-sidebar" class="vl-sidebar">
+      <ul class="vl-nav-list">
+        <li><button class="vl-nav-item active" data-section="aim">Aim</button></li>
+        <li><button class="vl-nav-item" data-section="theory">Theory</button></li>
+        <li><button class="vl-nav-item" data-section="pretest">Pretest</button></li>
+        <li><button class="vl-nav-item" data-section="procedure">Procedure</button></li>
+        <li><button class="vl-nav-item" data-section="simulation">Simulation</button></li>
+        <li><button class="vl-nav-item" data-section="posttest">Posttest</button></li>
+        <li><button class="vl-nav-item" data-section="references">References</button></li>
+        <li><button class="vl-nav-item" data-section="feedback">Feedback</button></li>
+      </ul>
     </aside>
 
-    <!-- CENTER: Throttle Animation + Scope -->
-    <section class="panel center-panel">
-      <div class="throttle-section">
-        <h2 class="panel-title">Throttle Body (2D)</h2>
-        <canvas id="throttleCanvas" width="420" height="280"></canvas>
-        <div class="throttle-info">
-          <span>θ = <strong id="angleLabel">0.0°</strong></span>
-          <span id="modeLabel" class="mode-normal">NORMAL</span>
-        </div>
+    <!-- Right Content Area -->
+    <main class="vl-content">
+      <div class="vl-exp-header">
+        <h1 class="vl-exp-title">Hardware-in-the-Loop Emulation of Electronic Control Unit (ECU) Throttle Responses</h1>
       </div>
 
-      <div class="scope-section">
-        <h2 class="panel-title">Real-Time Oscilloscope</h2>
-        <canvas id="scopeCanvas" width="620" height="220"></canvas>
-        <div class="scope-legend">
-          <span class="leg target">Target θ</span>
-          <span class="leg actual">Actual θ</span>
-          <span class="leg pwm">PWM %</span>
-        </div>
-      </div>
-    </section>
+      <!-- 1. AIM -->
+      <section id="sec-aim" class="vl-section active">
+        <p style="font-size: 16.5px;">
+          To emulate, tune, and validate the closed-loop throttle position control and fault-diagnostic responses of an automotive Electronic Control Unit (ECU) using a real-time Hardware-in-the-Loop (HIL) Electronic Throttle Control (ETC) plant simulator.
+        </p>
 
-    <!-- RIGHT / BOTTOM: Experiment Log -->
-    <section class="panel log-panel">
-      <div class="log-header">
-        <h2 class="panel-title">Experiment Output Log</h2>
-        <div class="log-actions">
-          <button class="btn btn-primary" id="btnAddReading">+ Add Reading</button>
-          <button class="btn btn-ghost" id="btnExport">Export CSV</button>
-          <button class="btn btn-ghost" id="btnClearLog">Clear</button>
+        <h2>Learning Objectives</h2>
+        <div class="vl-card">
+          <ul>
+            <li>Understand the closed-loop architecture linking the Accelerator Pedal Position Sensor (APPS), ECU PID controller, H-bridge PWM power stage, and DC servo throttle body.</li>
+            <li>Analyze transient and steady-state step response metrics—rise time (<em>t<sub>r</sub></em>), percent overshoot (<em>M<sub>p</sub></em>), settling time (<em>t<sub>s</sub></em>), and steady-state error (<em>e<sub>ss</sub></em>)—under varying PID gains and anti-windup settings.</li>
+            <li>Observe how nonlinear return-spring preload, viscous/Coulomb friction, and battery voltage sag affect H-bridge saturation and tracking performance.</li>
+            <li>Validate ECU functional safety diagnostics (dual-sensor plausibility checks, Diagnostic Trouble Codes, and mechanical limp-home fallback) via real-time HIL fault injection.</li>
+          </ul>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table id="logTable">
+      </section>
+
+      <!-- 2. THEORY -->
+      <section id="sec-theory" class="vl-section">
+        <h2>1. Hardware-in-the-Loop (HIL) Architecture for ETC</h2>
+        <p>
+          Modern drive-by-wire vehicles replace the mechanical Bowden cable between the accelerator pedal and intake throttle valve with an <strong>Electronic Throttle Control (ETC)</strong> system. Testing the ECU directly on a live engine for extreme faults (sensor open-circuits, icing loads, battery sag) is unsafe and costly. In <strong>HIL emulation</strong>, the real ECU interacts in real time (typically at 1 kHz) with a mathematical plant simulator that generates dual-channel analog voltages (APPS1/2, TPS1/2) and reads the ECU's H-bridge PWM output.
+        </p>
+
+        <div class="vl-card" style="overflow-x: auto;">
+          <svg viewBox="0 0 780 210" width="100%" style="max-width: 760px; display: block; margin: auto;">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L8,3 z" fill="#2b7bb9" />
+              </marker>
+              <marker id="arrow-org" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L8,3 z" fill="#f37021" />
+              </marker>
+            </defs>
+
+            <!-- Pedal Block -->
+            <rect x="12" y="34" width="130" height="58" rx="6" fill="#eef5fb" stroke="#2b7bb9" stroke-width="1.8"/>
+            <text x="77" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#1f4e78">Pedal Emulation</text>
+            <text x="77" y="75" text-anchor="middle" font-size="11" fill="#475569">APPS1 &amp; APPS2 (0–5 V)</text>
+
+            <!-- ECU Block -->
+            <rect x="195" y="24" width="175" height="78" rx="6" fill="#fff7ed" stroke="#f37021" stroke-width="2"/>
+            <text x="282" y="48" text-anchor="middle" font-size="13.5" font-weight="700" fill="#c2410c">ECU Under Test</text>
+            <text x="282" y="66" text-anchor="middle" font-size="11" fill="#475569">Plausibility + DTC Logic</text>
+            <text x="282" y="83" text-anchor="middle" font-size="11" fill="#475569">Discrete PID + Anti-Windup</text>
+
+            <!-- H-Bridge -->
+            <rect x="422" y="34" width="125" height="58" rx="6" fill="#eef5fb" stroke="#2b7bb9" stroke-width="1.8"/>
+            <text x="484" y="57" text-anchor="middle" font-size="13" font-weight="700" fill="#1f4e78">H-Bridge Driver</text>
+            <text x="484" y="75" text-anchor="middle" font-size="11" fill="#475569">PWM Duty × V_bat</text>
+
+            <!-- Real-Time Plant -->
+            <rect x="598" y="24" width="166" height="78" rx="6" fill="#f0fdf4" stroke="#2ca02c" stroke-width="1.8"/>
+            <text x="681" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">Real-Time HIL Plant</text>
+            <text x="681" y="66" text-anchor="middle" font-size="11" fill="#475569">DC Motor + Gearbox</text>
+            <text x="681" y="83" text-anchor="middle" font-size="11" fill="#475569">Return Spring + Friction</text>
+
+            <!-- Feedback Sensors -->
+            <rect x="380" y="138" width="210" height="52" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+            <text x="485" y="160" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">Dual TPS Feedback Emulator</text>
+            <text x="485" y="177" text-anchor="middle" font-size="11" fill="#475569">TPS1 &amp; TPS2 + Fault Injector</text>
+
+            <!-- Arrows -->
+            <line x1="142" y1="63" x2="192" y2="63" stroke="#2b7bb9" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="370" y1="63" x2="419" y2="63" stroke="#f37021" stroke-width="2" marker-end="url(#arrow-org)"/>
+            <line x1="547" y1="63" x2="595" y2="63" stroke="#2b7bb9" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <polyline points="681,102 681,164 593,164" fill="none" stroke="#2b7bb9" stroke-width="2" marker-end="url(#arrow)"/>
+            <polyline points="380,164 282,164 282,105" fill="none" stroke="#2b7bb9" stroke-width="2" marker-end="url(#arrow)"/>
+          </svg>
+        </div>
+
+        <h2>2. Mathematical Plant Model</h2>
+        <p>
+          The throttle actuator is modeled as an armature-controlled permanent-magnet DC motor coupled through a reduction gear to the throttle butterfly shaft:
+        </p>
+
+        <div class="equation-box">
+          <span class="equation-label">(1) Motor Electrical Dynamics</span>
+          L<sub>a</sub> (di<sub>a</sub> / dt) + R<sub>a</sub> i<sub>a</sub> + K<sub>b</sub> &omega;<sub>m</sub> = V<sub>bat</sub> &middot; u<sub>PWM</sub>, &nbsp;&nbsp; u<sub>PWM</sub> &isin; [-1, +1]
+        </div>
+
+        <div class="equation-box">
+          <span class="equation-label">(2) Shaft Mechanical Dynamics</span>
+          J<sub>eq</sub> (d&omega;<sub>m</sub> / dt) + B<sub>eq</sub> &omega;<sub>m</sub> + T<sub>spring</sub>(&theta;) + T<sub>fric</sub>(&omega;<sub>m</sub>) = K<sub>t</sub> i<sub>a</sub>
+        </div>
+
+        <div class="equation-box">
+          <span class="equation-label">(3) Nonlinear Return Spring &amp; Limp-Home Offset</span>
+          T<sub>spring</sub>(&theta;) = k<sub>s</sub>(&theta; &minus; &theta;<sub>0</sub>) + T<sub>preload</sub> tanh(25(&theta; &minus; &theta;<sub>0</sub>)), &nbsp;&nbsp; &theta;<sub>0</sub> = 7.5&deg;
+        </div>
+
+        <h2>3. Redundant Sensors &amp; Functional Safety Diagnostics</h2>
+        <p>
+          To satisfy automotive safety requirements (ISO 26262 ASIL-C/D), both the accelerator pedal (APPS1/2) and throttle plate (TPS1/2) output inverse-slope ratiometric voltages across 0.5 V–4.5 V:
+        </p>
+        <table class="vl-table">
           <thead>
             <tr>
-              <th>Run</th>
-              <th>Test Condition</th>
-              <th>Pedal %</th>
-              <th>Target °</th>
-              <th>Actual °</th>
-              <th>Error °</th>
-              <th>DTC</th>
-              <th>ECU Mode</th>
+              <th>Signal Channel</th>
+              <th>Nominal Transfer Equation</th>
+              <th>Plausibility Criterion</th>
+              <th>Fault Action &amp; DTC</th>
             </tr>
           </thead>
-          <tbody id="logBody"></tbody>
+          <tbody>
+            <tr>
+              <td>TPS1 / TPS2</td>
+              <td>V<sub>TPS1</sub> = 0.5 + (4.0/90)&theta;, &nbsp; V<sub>TPS2</sub> = 4.5 &minus; (4.0/90)&theta;</td>
+              <td>|V<sub>TPS1</sub> + V<sub>TPS2</sub> &minus; 5.0| &le; 0.40 V</td>
+              <td>P0122: Disable H-bridge (PWM=0), spring returns to 7.5&deg;</td>
+            </tr>
+            <tr>
+              <td>APPS1 / APPS2</td>
+              <td>V<sub>APPS1</sub> = 0.5 + 0.04p, &nbsp; V<sub>APPS2</sub> = 4.5 &minus; 0.04p</td>
+              <td>|V<sub>APPS1</sub> + V<sub>APPS2</sub> &minus; 5.0| &le; 0.35 V</td>
+              <td>P2138: Degraded mode, clamp target to safe 10&deg; idle</td>
+            </tr>
+            <tr>
+              <td>Battery Bus</td>
+              <td>V<sub>bat</sub> nominal 12.0–14.2 V</td>
+              <td>V<sub>bat</sub> &ge; 10.2 V</td>
+              <td>P0562: Low-voltage warning, reduced peak torque</td>
+            </tr>
+          </tbody>
         </table>
-      </div>
-      <p class="log-note">Δt = 0.016 s  ·  Default PID: Kp=2.4, Ki=0.85, Kd=0.12  ·  Click “Add Reading” after steady-state</p>
-    </section>
-  </main>
+      </section>
 
-  <footer class="app-footer">
-    HIL Emulation of ECU Throttle Responses — Mini Project Lab · Rajkiya Engineering College, Banda
-  </footer>
+      <!-- 3. PRETEST -->
+      <section id="sec-pretest" class="vl-section">
+        <h2>Pre-Experiment Evaluation</h2>
+        <p>Answer the following questions before running the HIL simulation to verify prerequisite concepts.</p>
+        <div id="pretest-container"></div>
+      </section>
 
-  <script src="script.js"></script>
+      <!-- 4. PROCEDURE -->
+      <section id="sec-procedure" class="vl-section">
+        <h2>Experimental Procedure</h2>
+        <div class="vl-card">
+          <ol style="padding-left: 20px; margin: 0;">
+            <li style="margin-bottom: 10px;">
+              Open the <strong>Simulation</strong> tab. Verify that the ECU status pill reads <code>ECU: NORMAL</code> and Fault Injection is set to <code>None (Normal)</code>.
+            </li>
+            <li style="margin-bottom: 10px;">
+              <strong>Baseline Step Response:</strong> Set Pedal Profile to <code>Manual</code>, keep default PID gains (<em>K<sub>p</sub></em> = 3.20, <em>K<sub>i</sub></em> = 4.20, <em>K<sub>d</sub></em> = 0.120, Anti-Windup checked), and click <strong>Trigger Step (15% &harr; 80%)</strong>. Observe the oscilloscope trace and record <em>t<sub>r</sub></em>, <em>M<sub>p</sub></em>, <em>t<sub>s</sub></em>, and <em>e<sub>ss</sub></em> by clicking <strong>Record Observation</strong>.
+            </li>
+            <li style="margin-bottom: 10px;">
+              <strong>Effect of Integral Action &amp; Anti-Windup:</strong> Set <em>K<sub>i</sub></em> = 0.00 and trigger a step to observe steady-state offset caused by the return spring. Restore <em>K<sub>i</sub></em> = 3.50, uncheck <em>Anti-Windup</em>, and trigger a step to observe integral windup overshoot.
+            </li>
+            <li style="margin-bottom: 10px;">
+              <strong>Damping &amp; Stability Study:</strong> Increase <em>K<sub>p</sub></em> to 5.50 with <em>K<sub>d</sub></em> = 0.020 to induce underdamped oscillations, then increase <em>K<sub>d</sub></em> toward 0.160 to restore critical damping. Record each trial in the observation table.
+            </li>
+            <li style="margin-bottom: 10px;">
+              <strong>Environmental &amp; Mechanical Stress:</strong> Increase <em>Load/Icing Friction</em> to 0.15 N&middot;m or select <code>Battery Voltage Sag (9.2 V)</code> from the Fault Injection menu. Observe H-bridge PWM saturation and DTC <code>P0562</code>.
+            </li>
+            <li style="margin-bottom: 10px;">
+              <strong>Sensor Plausibility &amp; Limp-Home Validation:</strong> Inject <code>TPS1 Open/Short (P0122)</code> and observe the ECU immediately cut PWM to 0% while the throttle butterfly snaps to the 7.5&deg; mechanical limp-home position. Test <code>APPS1/2 Mismatch (P2138)</code> similarly.
+            </li>
+            <li>
+              Click <strong>Export CSV</strong> to download the time-series trace for offline plotting or lab submission, then complete the <strong>Posttest</strong>.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 5. SIMULATION -->
+      <section id="sec-simulation" class="vl-section">
+        <div class="sim-grid">
+          <!-- Left Controls -->
+          <div class="sim-controls-panel">
+            <div class="sim-group">
+              <h3 class="sim-group-title">1. Pedal Input &amp; Profile</h3>
+              <div class="control-row">
+                <label for="sim-profile">Input Waveform</label>
+                <select id="sim-profile">
+                  <option value="manual">Manual Pedal Slider</option>
+                  <option value="step_cycle">Auto Step Cycle (15% ↔ 75%)</option>
+                  <option value="ramp">Triangular Ramp (0% ↔ 85%)</option>
+                  <option value="sine">Sinusoidal Sweep (0.35 Hz)</option>
+                  <option value="drive_cycle">Urban Drive Cycle</option>
+                </select>
+              </div>
+              <div class="control-row">
+                <label>Accelerator Pedal <span id="val-pedal" class="control-val">15%</span></label>
+                <input id="ctrl-pedal" type="range" min="0" max="100" step="1" value="15" />
+              </div>
+              <div class="btn-row">
+                <button id="btn-trigger-step" class="vl-btn vl-btn-primary">Trigger Step (15% ↔ 80%)</button>
+                <button id="btn-run-pause" class="vl-btn">Pause</button>
+                <button id="btn-reset" class="vl-btn">Reset</button>
+              </div>
+            </div>
+
+            <div class="sim-group">
+              <h3 class="sim-group-title">2. ECU PID Controller</h3>
+              <div class="control-row">
+                <label>Proportional Gain (K<sub>p</sub>) <span id="val-kp" class="control-val">3.20</span></label>
+                <input id="ctrl-kp" type="range" min="0.2" max="7.0" step="0.1" value="3.2" />
+              </div>
+              <div class="control-row">
+                <label>Integral Gain (K<sub>i</sub>) <span id="val-ki" class="control-val">4.20</span></label>
+                <input id="ctrl-ki" type="range" min="0" max="8.0" step="0.1" value="4.2" />
+              </div>
+              <div class="control-row">
+                <label>Derivative Gain (K<sub>d</sub>) <span id="val-kd" class="control-val">0.120</span></label>
+                <input id="ctrl-kd" type="range" min="0" max="0.30" step="0.005" value="0.12" />
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                <input id="ctrl-antiwindup" type="checkbox" checked />
+                <span>Enable Anti-Windup Clamping</span>
+              </label>
+            </div>
+
+            <div class="sim-group">
+              <h3 class="sim-group-title">3. HIL Plant &amp; Fault Injection</h3>
+              <div class="control-row">
+                <label>Battery Voltage (V<sub>bat</sub>) <span id="val-vbat" class="control-val">13.5 V</span></label>
+                <input id="ctrl-vbat" type="range" min="9.5" max="14.5" step="0.1" value="13.5" />
+              </div>
+              <div class="control-row">
+                <label>Return Spring Stiffness <span id="val-spring" class="control-val">1.0x</span></label>
+                <input id="ctrl-spring" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+              </div>
+              <div class="control-row">
+                <label>Icing / Friction Load <span id="val-disturbance" class="control-val">0.00 N·m</span></label>
+                <input id="ctrl-disturbance" type="range" min="0" max="0.20" step="0.01" value="0" />
+              </div>
+              <div class="control-row">
+                <label for="sim-fault">HIL Fault Injection</label>
+                <select id="sim-fault">
+                  <option value="none">None (Normal Operation)</option>
+                  <option value="tps1_open">TPS1 Open/Short → Limp-Home (P0122)</option>
+                  <option value="apps_mismatch">APPS1/2 Mismatch → Degraded (P2138)</option>
+                  <option value="bat_sag">Battery Voltage Sag 9.2 V (P0562)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sim-group">
+              <div class="btn-row">
+                <button id="btn-record-obs" class="vl-btn vl-btn-blue">Record Observation</button>
+                <button id="btn-export-csv" class="vl-btn">Export CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Visualizers -->
+          <div class="sim-visuals">
+            <!-- Hardware Bench Animator -->
+            <div class="hil-bench-card">
+              <div class="bench-header">
+                <strong style="color: var(--vl-blue-dark);">3D Interactive HIL Testbench &amp; Actuator Machine</strong>
+                <span id="ecu-status-pill" class="ecu-status-pill status-normal">ECU: NORMAL</span>
+              </div>
+
+              <!-- 3D Machine Viewport -->
+              <div class="machine-3d-wrap">
+                <canvas id="machine-3d-canvas" class="machine-3d-canvas"></canvas>
+                <div class="machine-3d-toolbar">
+                  <button type="button" id="m3d-cutaway" class="m3d-btn active">Cutaway Bore</button>
+                  <button type="button" id="m3d-explode" class="m3d-btn">Explode Assembly</button>
+                  <button type="button" id="m3d-orbit" class="m3d-btn">Auto-Orbit</button>
+                  <button type="button" id="m3d-labels" class="m3d-btn active">3D Labels</button>
+                  <button type="button" id="m3d-reset" class="m3d-btn">Reset Camera</button>
+                </div>
+              </div>
+
+              <svg viewBox="0 0 640 175" width="100%" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+                <!-- Accelerator Pedal -->
+                <text x="58" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f4e78">Accelerator Pedal</text>
+                <rect x="26" y="128" width="64" height="10" rx="2" fill="#64748b"/>
+                <g id="svg-pedal-arm" transform="rotate(4 52 128)">
+                  <line x1="52" y1="128" x2="52" y2="52" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+                  <rect x="44" y="42" width="16" height="24" rx="3" fill="#f37021"/>
+                </g>
+                <circle cx="52" cy="128" r="5" fill="#1e293b"/>
+                <text id="svg-pedal-pct" x="58" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#2b7bb9">15%</text>
+
+                <!-- Arrow Pedal -> ECU -->
+                <line x1="92" y1="86" x2="132" y2="86" stroke="#2b7bb9" stroke-width="2" stroke-dasharray="4 3"/>
+
+                <!-- Throttle Body Cross-Section -->
+                <text x="180" y="20" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1f4e78">Throttle Valve Bore</text>
+                <rect x="135" y="42" width="90" height="106" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                <!-- Air passage -->
+                <rect x="143" y="54" width="74" height="82" fill="#ffffff" stroke="#94a3b8" stroke-width="1"/>
+                <!-- Limp-home reference angle line (7.5 deg) -->
+                <line x1="180" y1="62" x2="180" y2="128" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="3 3" transform="rotate(-7.5 180 95)"/>
+                <!-- Rotating Butterfly Plate -->
+                <g id="svg-throttle-plate" transform="rotate(-7.5 180 95)">
+                  <line x1="180" y1="58" x2="180" y2="132" stroke="#0284c7" stroke-width="6" stroke-linecap="round"/>
+                </g>
+                <circle cx="180" cy="95" r="6" fill="#0f172a"/>
+                <text id="svg-valve-angle" x="180" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#0284c7">7.5°</text>
+
+                <!-- ECU / H-Bridge Box -->
+                <rect x="262" y="34" width="166" height="114" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="345" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e78">ECU H-Bridge Drive</text>
+                <text x="276" y="78" font-size="11" fill="#475569">|PWM| Duty:</text>
+                <rect x="342" y="68" width="76" height="12" rx="3" fill="#e2e8f0"/>
+                <rect id="svg-pwm-fill" x="342" y="68" width="12" height="12" rx="3" fill="#2ca02c"/>
+                <text x="276" y="104" font-size="11" fill="#475569">Active DTC:</text>
+                <text id="tele-dtc" x="276" y="122" font-size="11.5" font-weight="700" fill="#c2410c">NONE</text>
+
+                <!-- Sensor Readout Box -->
+                <rect x="448" y="34" width="176" height="114" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="536" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#1f4e78">HIL Dual-Sensor Bus</text>
+                <text x="460" y="78" font-size="11" fill="#475569">APPS1 / APPS2:</text>
+                <text id="tele-apps" x="460" y="94" font-size="11.5" font-weight="700" fill="#0f172a">1.10V / 3.90V</text>
+                <text x="460" y="116" font-size="11" fill="#475569">TPS1 / TPS2:</text>
+                <text id="tele-tps" x="460" y="132" font-size="11.5" font-weight="700" fill="#0f172a">0.83V / 4.17V</text>
+              </svg>
+
+              <!-- Numeric Telemetry Strip -->
+              <div class="telemetry-strip">
+                <div class="tele-box">
+                  <span class="tele-label">Target Angle (θ<sub>ref</sub>)</span>
+                  <span id="tele-target" class="tele-value">13.5°</span>
+                </div>
+                <div class="tele-box">
+                  <span class="tele-label">Actual Angle (θ<sub>act</sub>)</span>
+                  <span id="tele-actual" class="tele-value">7.5°</span>
+                </div>
+                <div class="tele-box">
+                  <span class="tele-label">Tracking Error</span>
+                  <span id="tele-error" class="tele-value">0.00°</span>
+                </div>
+                <div class="tele-box">
+                  <span class="tele-label">H-Bridge PWM</span>
+                  <span id="tele-pwm" class="tele-value">0.0%</span>
+                </div>
+                <div class="tele-box">
+                  <span class="tele-label">Motor Current (I<sub>a</sub>)</span>
+                  <span id="tele-current" class="tele-value">0.00 A</span>
+                </div>
+              </div>
+              <div style="margin-top: 8px; font-size: 13px; color: var(--vl-blue-dark); font-weight: 600;">
+                Last Step Metrics: <span id="tele-metrics" style="color: var(--vl-orange);">tr: -- | Mp: -- | ts: --</span>
+              </div>
+            </div>
+
+            <!-- Real-time Dual Oscilloscope -->
+            <div class="hil-bench-card">
+              <div class="bench-header">
+                <strong style="color: var(--vl-blue-dark);">Real-Time HIL Oscilloscope (1 kHz Plant Solver)</strong>
+                <span style="font-size: 12px; color: var(--vl-muted);">Top: Angle Tracking | Bottom: PWM &amp; Current</span>
+              </div>
+              <canvas id="hil-scope" class="scope-canvas"></canvas>
+            </div>
+
+            <!-- Recorded Observation Table -->
+            <div class="hil-bench-card">
+              <strong style="color: var(--vl-blue-dark);">Recorded Step-Response Observations</strong>
+              <div style="overflow-x: auto;">
+                <table class="vl-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Kp / Ki / Kd</th>
+                      <th>V<sub>bat</sub></th>
+                      <th>Condition / Fault</th>
+                      <th>Rise Time (t<sub>r</sub>)</th>
+                      <th>Overshoot (M<sub>p</sub>)</th>
+                      <th>Settling (t<sub>s</sub>)</th>
+                      <th>Steady Error</th>
+                    </tr>
+                  </thead>
+                  <tbody id="obs-table-body">
+                    <tr>
+                      <td colspan="8" style="text-align: center; color: #64748b;">
+                        Trigger a step response and click "Record Observation" to log results here.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. POSTTEST -->
+      <section id="sec-posttest" class="vl-section">
+        <h2>Post-Experiment Evaluation</h2>
+        <p>Test your understanding of the observed ECU HIL responses, tuning trade-offs, and fault-handling behaviors.</p>
+        <div id="posttest-container"></div>
+      </section>
+
+      <!-- 7. REFERENCES -->
+      <section id="sec-references" class="vl-section">
+        <h2>References &amp; Further Reading</h2>
+        <div class="vl-card">
+          <ol style="padding-left: 20px; margin: 0;">
+            <li style="margin-bottom: 8px;">
+              R. Isermann, <em>Engine Modeling and Control: Modeling and Electronic Management of Internal Combustion Engines</em>, Springer, 2014.
+            </li>
+            <li style="margin-bottom: 8px;">
+              L. Guzzella and C. H. Onder, <em>Introduction to Modeling and Control of Internal Combustion Engine Systems</em>, 2nd ed., Springer, 2010.
+            </li>
+            <li style="margin-bottom: 8px;">
+              C. Rossi, A. Tilli, and A. Tonielli, "Robust control of a throttle body for drive by wire operation of automotive engines," <em>IEEE Transactions on Control Systems Technology</em>, vol. 8, no. 6, pp. 993–1002, 2000.
+            </li>
+            <li style="margin-bottom: 8px;">
+              ISO 26262: <em>Road Vehicles — Functional Safety</em> (Dual-channel sensor plausibility &amp; fail-safe limp-home architectures).
+            </li>
+            <li>
+              M. Bacic, "On hardware-in-the-loop simulation," <em>Proceedings of the 44th IEEE Conference on Decision and Control</em>, pp. 3194–3198, 2005.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 8. FEEDBACK -->
+      <section id="sec-feedback" class="vl-section">
+        <h2>Student Feedback</h2>
+        <p>Help us improve this Virtual Lab experiment by sharing your feedback below.</p>
+        <div class="vl-card">
+          <form id="vl-feedback-form" class="feedback-form">
+            <div>
+              <label for="fb-name"><strong>Name / Roll Number</strong></label>
+              <input id="fb-name" type="text" required placeholder="Enter your name or student ID" />
+            </div>
+            <div>
+              <label for="fb-email"><strong>Email (Optional)</strong></label>
+              <input id="fb-email" type="email" placeholder="student@university.edu" />
+            </div>
+            <div>
+              <label for="fb-rating"><strong>Overall Experiment Quality</strong></label>
+              <select id="fb-rating" required>
+                <option value="5">5 - Excellent (Clear theory and responsive HIL simulator)</option>
+                <option value="4">4 - Very Good</option>
+                <option value="3">3 - Satisfactory</option>
+                <option value="2">2 - Needs Improvement</option>
+                <option value="1">1 - Poor</option>
+              </select>
+            </div>
+            <div>
+              <label for="fb-comments"><strong>Comments / Suggestions</strong></label>
+              <textarea id="fb-comments" rows="4" required placeholder="Share your experience with the ECU HIL throttle simulation..."></textarea>
+            </div>
+            <div>
+              <button type="submit" class="vl-btn vl-btn-primary">Submit Feedback</button>
+            </div>
+            <div id="fb-status" class="quiz-feedback correct" style="display: none;"></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/hil-model.js"></script>
+  <script src="js/machine-3d.js"></script>
+  <script src="js/simulation-ui.js"></script>
+  <script src="js/lab-content.js"></script>
 </body>
 </html>
+
 
