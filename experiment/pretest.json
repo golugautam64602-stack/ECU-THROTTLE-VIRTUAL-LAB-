@@ -1,39 +1,58 @@
 {
-  "version": 2.0,
-  "questions": [
+  "pretest": [
     {
-      "question": "This is a Sample Question 1?",
-      "answers": {
-        "a": "answer1",
-        "b": "answer2",
-        "c": "answer3",
-        "d": "answer4"
-      },
-      "explanations": {
-        "a": "Explanation 1  <a href='www.google.com'>here</a>",
-        "b": "Explanation 2",
-        "c": "Explanation 2",
-        "d": "Explanation 2"
-      },
-      "correctAnswer": "a",
-      "difficulty": "beginner"
+      "q": "1. What is the primary purpose of Hardware-in-the-Loop (HIL) testing for an automotive ECU?",
+      "options": [
+        "To replace the ECU software with a manual potentiometer",
+        "To test a real ECU against a real-time mathematical plant model emulating sensors and actuators",
+        "To increase engine displacement mechanically",
+        "To eliminate the need for wiring harnesses in production vehicles"
+      ],
+      "answer": 1,
+      "explanation": "HIL connects the real ECU (or controller under test) to a real-time simulator that emulates the physical throttle motor, springs, and dual TPS/APPS sensor signals safely."
     },
     {
-      "question": "This is a Sample Question 2?",
-      "answers": {
-        "a": "answer1",
-        "b": "answer2",
-        "c": "answer3",
-        "d": "answer4"
-      },
-      "explanations": {
-        "a": "Explanation 1  <a href='www.google.com'>here</a>",
-        "b": "Explanation 2",
-        "c": "Explanation 2",
-        "d": "Explanation 2"
-      },
-      "correctAnswer": "c",
-      "difficulty": "beginner"
+      "q": "2. Why do Electronic Throttle Control (ETC) systems use two redundant sensors (TPS1 & TPS2) with inverse voltage slopes?",
+      "options": [
+        "To double the maximum throttle opening angle beyond 90°",
+        "To reduce H-bridge switching frequency",
+        "To enable plausibility checks (V_TPS1 + V_TPS2 ≈ 5 V) for ISO 26262 functional safety",
+        "To power the DC servo motor directly"
+      ],
+      "answer": 2,
+      "explanation": "Inverse-slope dual sensors ensure any single open-circuit, short, or drift fault violates the constant-sum check (≈ 5.0 V), allowing the ECU to detect faults immediately."
+    },
+    {
+      "q": "3. What happens mechanically if the ECU disables the H-bridge motor driver during a severe TPS fault?",
+      "options": [
+        "The throttle plate snaps wide open to 90°",
+        "The throttle plate stays frozen at its last position",
+        "The dual return springs pull the throttle plate to the limp-home rest angle (~7.5°)",
+        "The battery voltage drops to 0 V"
+      ],
+      "answer": 2,
+      "explanation": "A fail-safe return spring mechanically returns the throttle butterfly to a slightly open limp-home position (~7.5°) so the vehicle can safely crawl off the road."
+    },
+    {
+      "q": "4. Which power electronics topology drives a bidirectional DC throttle servo motor from a single 12 V automotive battery?",
+      "options": [
+        "Half-wave rectifier",
+        "Full H-bridge controlled via PWM duty cycle and direction",
+        "Three-phase diode bridge",
+        "Linear voltage follower"
+      ],
+      "answer": 1,
+      "explanation": "An H-bridge allows bidirectional current flow (+Vbat to -Vbat across the motor) using PWM so the ECU can both open the throttle against the spring and actively brake/close it."
+    },
+    {
+      "q": "5. In a PID throttle controller, what does 'integral windup' cause during large step commands?",
+      "options": [
+        "Zero steady-state error without overshoot",
+        "Large overshoot and sluggish recovery after PWM saturation ends",
+        "Immediate activation of DTC P0122",
+        "Elimination of return spring preload"
+      ],
+      "answer": 1,
+      "explanation": "When the H-bridge saturates at ±100% PWM, continuing to integrate error builds excess integrator charge, causing severe overshoot once the target is reached."
     }
-  ]
-}
+  ],
